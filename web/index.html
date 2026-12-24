@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoodLinks to Kindle</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<script src="/logic.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="top"><div>
+  <h1>GoodLinks to Kindle</h1>
+  <nav id="tabs" class="tabs" aria-label="Screens" hidden>
+    <button type="button" data-view="build" aria-current="page">Articles</button>
+    <button type="button" data-view="epubs">My EPUBs</button>
+  </nav>
+  <span id="demo" class="demo" hidden>Demo: invented articles</span>
+  <span class="spacer"></span>
+  <button id="theme" type="button" class="quiet"></button>
+  <button id="refresh" type="button" class="quiet" title="Load the library from GoodLinks again">Refresh</button>
+  <button id="quit" type="button" class="quiet" title="Stop the app">Quit</button>
+</div></header>
+
+<section id="message" class="message" role="alert" hidden>
+  <p id="message-text"></p>
+  <button id="retry" type="button">Try again</button>
+</section>
+
+<main id="build" class="build" hidden>
+  <section class="choose">
+    <div class="scope">
+      <nav id="scopes" class="tabs" aria-label="Which articles"></nav>
+      <input id="search" type="search" placeholder="Search" aria-label="Search titles, sites and authors" title="Shortcut: /">
+    </div>
+    <div class="sentence">
+      <button id="tags" type="button" class="choice" popovertarget="tag-menu"></button>
+      <span class="choice"><label for="saved">Saved:</label>
+        <select id="saved">
+          <option value="">any time</option>
+          <option value="7">last 7 days</option>
+          <option value="30">last 30 days</option>
+          <option value="90">last 90 days</option>
+          <option value="custom">between dates</option>
+        </select></span>
+      <span id="dates" class="dates" hidden>
+        <input id="since" type="date" aria-label="Saved on or after"> to
+        <input id="until" type="date" aria-label="Saved on or before">
+      </span>
+      <label><input id="starred" type="checkbox"> Starred only</label>
+      <button id="reset" type="button" class="link" hidden>Clear filters</button>
+    </div>
+    <div id="tag-menu" class="menu" popover aria-label="Filter by tag">
+      <p class="hint">Tick to include. Minus to leave out.</p>
+      <ul id="tag-list"></ul>
+      <button id="tags-clear" type="button" class="link">Clear tags</button>
+    </div>
+    <label class="shown"><input id="tick-all" type="checkbox"> <span id="shown-count"></span></label>
+    <div id="rows"></div>
+    <p id="empty" class="empty" hidden></p>
+  </section>
+
+  <aside aria-label="The EPUB you're making">
+    <nav id="faces" class="tabs" aria-label="Show on the Kindle">
+      <button type="button" data-face="contents" aria-current="page">Contents</button>
+      <button type="button" data-face="cover">Cover</button>
+    </nav>
+    <div class="kindle"><div class="screen">
+      <div id="cover" class="cover" hidden>
+        <p id="cover-note"></p>
+        <img id="cover-image" alt="" hidden>
+      </div>
+      <p class="status" aria-hidden="true"><span id="kindle-clock"></span>
+        <svg viewBox="0 0 24 12"><rect x="1" y="1.5" width="19" height="9" rx="2"/><path d="M22 4.5v3M4 4.5v3M7 4.5v3M10 4.5v3M13 4.5v3"/></svg></p>
+      <h2 id="kindle-title" class="clamp"></h2>
+      <div id="kindle-more"><ol id="kindle-list" tabindex="0" aria-label="Articles in this EPUB"></ol></div>
+      <p id="kindle-sum" class="foot" aria-live="polite"></p>
+    </div>
+    </div>
+    <form id="make">
+      <label class="field">Title <input id="book-title" type="text" maxlength="200" autocomplete="off"></label>
+      <section id="again" class="panel warning" hidden>
+        <p id="again-text"></p>
+        <button id="again-untick" type="button"></button>
+      </section>
+      <p id="copies" class="hint" hidden></p>
+      <div class="fill">
+        <label>Fill to <input id="hours" type="number" min="0.25" max="100" step="0.25" value="2"> hours</label>
+        <button id="fill" type="button" title="Adds shown articles, newest first, skipping any that don't fit">Fill</button>
+        <span class="spacer"></span>
+        <button id="clear" type="button">Clear</button>
+      </div>
+      <button id="build-button" class="primary"></button>
+      <p id="note" class="hint" role="status"></p>
+      <p id="make-error" class="error" role="alert" hidden></p>
+    </form>
+    <section id="job" class="panel" hidden><h2 id="job-title"></h2></section>
+  </aside>
+</main>
+
+<main id="epubs" class="epubs" hidden>
+  <p id="epubs-status" role="status" class="status" hidden></p>
+  <div id="epub-list"></div>
+  <p id="no-epubs" class="empty" hidden>No EPUBs yet. The ones you build appear here.</p>
+  <section id="history-section">
+    <h2>Changes made to GoodLinks</h2>
+    <p class="facts hint">What you changed in your GoodLinks library from here or from the command line, newest first. Only the newest change that isn't undone yet can be undone.</p>
+    <div id="history"></div>
+    <p id="no-history" class="hint" hidden>None yet.</p>
+  </section>
+</main>
+
+<div id="tip" class="tip" popover="manual"></div>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <h2 id="dialog-title"></h2>
+
+  <section id="confirm" hidden>
+    <div id="confirm-body"></div>
+    <p id="confirm-error" class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button id="confirm-cancel" type="button">Cancel</button>
+      <button id="confirm-ok" type="button" class="primary"></button>
+    </div>
+  </section>
+
+  <section id="working" hidden>
+    <p id="stage" role="status"></p>
+    <progress id="progress" aria-label="Progress of this step"></progress>
+    <p id="item" class="hint"></p>
+    <p class="hint">Keep the app's Terminal window open until this is finished.</p>
+  </section>
+
+  <section id="result" hidden>
+    <div id="result-body"></div>
+    <p id="result-error" class="error" role="alert" hidden></p>
+    <div class="actions"><button id="result-done" type="button" class="primary">Done</button></div>
+  </section>
+</dialog>
+</body>
+</html>

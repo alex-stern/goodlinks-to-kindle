@@ -1,0 +1,18 @@
+<p>Markup real sites produce that XHTML rejects; every piece of text must survive.</p>
+<table><tr><td colspan="">a</td><td colspan="0">b</td><td rowspan="x">c</td><th scope="left">d</th></tr></table>
+<p dir="left">dir</p><p lang="en_US">lang</p><ol start="a"><li>start</li></ol>
+<p><a href="https://example.com/a b">space</a> <a href="https://example.com/x[1]">brackets</a></p>
+<p><a href="https://a.test/">one <a href="https://b.test/">two</a></a></p>
+<div><a href="https://a.test/"><iframe src="https://www.youtube.com/embed/x"></iframe></a></div>
+<ul><li>item</li><iframe src="https://www.youtube.com/embed/y"></iframe></ul>
+<table><tr><td>cell</td></tr><iframe src="https://www.youtube.com/embed/z"></iframe></table>
+<ul><li>outer</li><ul><li>inner</li></ul></ul>
+<ul>stray text<li>after</li></ul>
+<dt>orphan term</dt><dd>orphan definition</dd><dl><dt>term</dt><p>loose paragraph</p></dl>
+<figure><p>figure body</p><figcaption>Caption</figcaption>trailing text</figure>
+<dl><p>dl intro</p><dt>term2</dt><dd>def2</dd></dl>
+<dl><dd>leading definition</dd><dt>term3</dt><dd>def3</dd></dl>
+<dl><div>loose div</div><dt>term4</dt><dd>def4</dd></dl>
+<dl><dd>only a definition</dd></dl>
+<p><a href="https://example.com/100%-done">percent</a></p>
+<p>The end.</p>

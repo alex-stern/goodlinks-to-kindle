@@ -1,0 +1,14 @@
+<div dir="auto"><h1>Edge Cases</h1><p>Intro with <strong>bold</strong><strong> </strong>word and an inline <img src="https://example.com/missing-inline.png" alt="icon"> image &amp; entities &lt;ok&gt;.</p>
+<p><a href="https://example.com/does-not-exist-full.png"><img src="https://example.com/media/518a129fc56fba5dedb9a99265322c521997219a152349f2bdb2fd6a8a307425.png" alt="fallback test"></a></p>
+<p>Para before video<iframe src="https://www.youtube.com/embed/abc"></iframe> and after.</p>
+<video controls><source src="clip.mp4" type="video/mp4"><track kind="captions"></video>
+<p>Text after video survives.</p>
+<svg viewBox="0 0 10 10"><circle r="4"/></svg>
+<table><thead><tr><th>A</th><th colspan="2">B</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td></tr></tbody></table>
+<pre><code>def f(x):
+    return x &lt; 2</code></pre>
+<ul><li><p>Item one</p><ul><li>Nested</li></ul></li><li>Item two<li>Unclosed three</ul>
+<p>Para with <div>block inside</div> tail</p>
+<blockquote><p>Quote <a href="javascript:alert(1)">bad link</a> and <a href="#fn1">footnote</a> and <a href="/relative">relative</a>.</p></blockquote>
+<p id="fn1">Footnote target</p><p id="fn1">Duplicate id</p>
+</div>

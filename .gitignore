@@ -1,0 +1,14 @@
+# Regenerable or large
+.cache/
+out/
+.tests_old_export.py
+
+# Personal: state, tag scheme, backups, cleanup files, and articles saved for testing
+data/
+samples/
+
+# Tool and OS files
+.claude/
+CLAUDE.local.md
+.DS_Store
+__pycache__/
