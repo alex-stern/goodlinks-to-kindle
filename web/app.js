@@ -8,7 +8,7 @@ const DAY = 24 * 60 * 60 * 1000;
 let articles = []; // newest saved first
 let demo = false; // invented articles: their addresses lead nowhere, so they aren't links
 let shown = []; // the ones in the list now
-const ticked = new Set(); // article ids
+const ticked = new Set(); // article ids, in the order they were ticked: the order of the EPUB
 let scope = "todo"; // which tab: a key of SCOPES
 const tagChoice = new Map(); // tag -> "include" | "exclude"
 let suggestedTitle = "";
@@ -17,6 +17,7 @@ let view = "build"; // or "epubs"
 let epubs = []; // recorded EPUBs, newest first
 let changes = []; // changes made to GoodLinks, newest first
 const skipped = new Map(); // EPUB name -> ids of articles unticked there
+const reordered = new Map(); // EPUB name -> ids of its articles in the order for the next rebuild
 let marking = null; // name of the EPUB whose articles are being ticked as read
 const covers = new Map(); // EPUB -> its cover as a data: address, "" if there is none (see coverKey)
 const unfolded = new Set(); // names of the EPUBs and undo logs whose articles are shown
@@ -126,7 +127,7 @@ function markCurrent(tab, current) {
 }
 
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const chosenArticles = () => articles.filter((a) => ticked.has(a.id));
+const chosenArticles = () => inOrder(ticked, articles);
 const SCOPE_NAMES = { todo: "To read", exported: "Exported", read: "Read", all: "All" };
 
 /* "ai_tools" -> "AI tools", like export.py's tag_label. */
@@ -315,14 +316,18 @@ function drawTicks(added) {
   $("kindle-list").replaceChildren(...chosen.map((article) => {
     const item = make("li");
     item.dataset.id = article.id;
-    const remove = make("button", "", "×");
+    const remove = make("button", "remove", "×");
     remove.type = "button";
     remove.title = "Remove";
     remove.setAttribute("aria-label", `Remove ${article.title}`);
-    item.append(make("span", "clamp", article.title), make("span", "count", article.minutes === null ? "?" : formatMinutes(Math.max(1, article.minutes)).replace(/ (?=h|min)/g, "")), remove);
+    item.append(make("span", "clamp", article.title), make("span", "count", article.minutes === null ? "?" : formatMinutes(Math.max(1, article.minutes)).replace(/ (?=h|min)/g, "")));
+    const tools = make("span", "tools");
+    if (chosen.length > 1) tools.append(...moveButtons(article, chosen, moveTicked));
+    tools.append(remove);
+    item.append(tools);
     return item;
   }));
-  if (!chosen.length) $("kindle-list").append(make("li", "", "Tick articles and they appear here."));
+  if (!chosen.length) $("kindle-list").append(make("li", "", "Tick articles and they appear here, in the order you tick them."));
   showOnKindle([...$("kindle-list").children].find((li) => added && li.dataset.id === added));
   fadeKindle();
   $("kindle-sum").replaceChildren(make("span", "", count(chosen.length, "article")),
@@ -341,6 +346,46 @@ function drawTicks(added) {
   $("build-button").textContent = chosen.length ? `Build EPUB with ${count(chosen.length, "article")}` : "Build EPUB";
   $("make-error").hidden = true;
   suggestTitle();
+}
+
+/* Buttons that move an article up or down in a list. At the ends they only look disabled, so that they keep the focus.
+   A move can leave the mouse over another row. Until the mouse moves or scrolls, clicks are for the same article. */
+let lastMove = null; // {id, step, x, y}
+addEventListener("wheel", () => { lastMove = null; }, { passive: true });
+function moveButtons(article, list, move) {
+  return [[-1, "↑", "up", list[0]], [1, "↓", "down", list.at(-1)]].map(([step, sign, where, end]) => {
+    const el = button(sign, "quiet", ({ detail, clientX: x, clientY: y }) => { // detail: 0 for a key press
+      const again = detail && lastMove && lastMove.step === step && lastMove.x === x && lastMove.y === y
+        && list.some((a) => a.id === lastMove.id);
+      lastMove = { id: again ? lastMove.id : article.id, step, x, y };
+      move(lastMove.id, step);
+    });
+    el.title = `Move ${where}`;
+    el.dataset.step = step;
+    el.setAttribute("aria-label", `Move ${article.title} ${where}`);
+    el.setAttribute("aria-disabled", String(article.id === end.id));
+    return el;
+  });
+}
+
+/* Moves a row by redrawing its list. Then scrolls as far as it can to where the row was, and gives its button the focus
+   again, so that the next click or Enter moves the same row once more. */
+function moveRow(find, step, scroller, redraw) {
+  const { top } = find().getBoundingClientRect();
+  redraw();
+  const row = find();
+  scroller.scrollTop += row.getBoundingClientRect().top - top;
+  row.querySelector(`[data-step="${step}"]`).focus({ preventScroll: true });
+}
+
+function moveTicked(id, step) {
+  moveRow(() => $("kindle-list").querySelector(`[data-id="${CSS.escape(id)}"]`), step, $("kindle-list"), () => {
+    const order = moved(ticked, id, step);
+    ticked.clear();
+    for (const each of order) ticked.add(each);
+    note("");
+    drawTicks();
+  });
 }
 
 /* Scrolls the Kindle's list to an article, and only that list: scrollIntoView() would also move the column around it,
@@ -533,7 +578,7 @@ $("rows").addEventListener("click", (event) => {
 });
 
 $("kindle-list").addEventListener("click", (event) => {
-  if (!event.target.closest("button")) return;
+  if (!event.target.closest(".remove")) return;
   ticked.delete(event.target.closest("li").dataset.id);
   note("");
   drawTicks();
@@ -822,9 +867,9 @@ function titleList(titles) {
 function button(text, className, action) {
   const el = make("button", className, text);
   el.type = "button";
-  el.addEventListener("click", () => {
+  el.addEventListener("click", (event) => {
     say("");
-    Promise.resolve(action()).catch((error) => say(error.message, true));
+    Promise.resolve(action(event)).catch((error) => say(error.message, true));
   });
   return el;
 }
@@ -896,8 +941,24 @@ function drawEntry(title, facts, key, buttons, items, { open = false, thumb = nu
   return entry;
 }
 
+/* The order chosen for an EPUB's next rebuild; null if it's the recorded one, or its articles have changed since. */
+function newOrder(epub) {
+  const order = reordered.get(epub.name);
+  if (!order || order.length !== epub.articles.length || !order.every((id) => epub.articles.includes(id))) return null;
+  return order.join() === epub.articles.join() ? null : order;
+}
+
+function moveInEpub(epub, id, step) {
+  const row = `[data-epub="${CSS.escape(epub.name)}"][data-id="${CSS.escape(id)}"]`;
+  moveRow(() => $("epub-list").querySelector(row), step, document.scrollingElement, () => {
+    reordered.set(epub.name, moved(newOrder(epub) || epub.articles, id, step));
+    drawEpubs();
+  });
+}
+
 function drawEpub(epub, byId) {
-  const own = epub.articles.map((id) => byId.get(id) || { id, gone: true, title: "No longer in GoodLinks", minutes: null });
+  const order = newOrder(epub);
+  const own = (order || epub.articles).map((id) => byId.get(id) || { id, gone: true, title: "No longer in GoodLinks", minutes: null });
   if (!skipped.has(epub.name)) { // once marked read, what is still unread was left out on purpose
     skipped.set(epub.name, new Set(epub.markedRead ? own.filter((a) => !a.read).map((a) => a.id) : []));
   }
@@ -910,6 +971,7 @@ function drawEpub(epub, byId) {
     epub.mb === null ? "file moved or deleted" : epub.mb ? `${epub.mb} MB` : "under 0.1 MB"].join(" · "));
   facts.append(make("br"), ticking ? "Untick the ones you skipped."
     : epub.markedRead ? make("span", "done", `Marked read ${shortDate(epub.markedRead)}`) : "Not marked read yet");
+  if (order) facts.append(make("br"), make("span", "done", "New order: rebuild to put it in the file"));
 
   const buttons = make("div", "buttons");
   if (ticking) {
@@ -927,13 +989,28 @@ function drawEpub(epub, byId) {
     if (unread.length) buttons.append(button("Mark read", "", () => setMarking(epub.name)));
     else if (!epub.markedRead) buttons.append(button("Record as read…", "", () => askMarkRead(epub, left)));
     if (epub.mb !== null) buttons.append(button("Show in Finder", "", () => call("/api/reveal", { name: epub.name })));
-    buttons.append(button("Rebuild…", "", () => askRebuild(epub)), button("Forget…", "", () => askForget(epub)));
+    if (order) {
+      buttons.append(button("Rebuild in this order…", "primary", () => askRebuild(epub)), button("Reset order", "", () => {
+        reordered.delete(epub.name);
+        drawEpubs();
+      }));
+    } else buttons.append(button("Rebuild…", "", () => askRebuild(epub)));
+    buttons.append(button("Forget…", "", () => askForget(epub)));
   }
 
+  const movable = own.length > 1 && own.some((a) => !a.gone); // otherwise there is nothing to reorder or rebuild
   const items = own.map((article) => {
     const item = drawArticle(article, { element: "li", summary: false, exported: false, tickable: ticking });
     item.classList.toggle("dim", Boolean(article.gone || article.read));
-    if (!ticking) return item;
+    if (!ticking) {
+      if (!movable) return item;
+      Object.assign(item.dataset, { epub: epub.name, id: article.id });
+      item.classList.add("movable");
+      const moves = make("div", "moves");
+      moves.append(...moveButtons(article, own, (id, step) => moveInEpub(epub, id, step)));
+      item.append(moves);
+      return item;
+    }
     const box = item.querySelector("input");
     box.disabled = Boolean(article.gone || article.read);
     const redraw = () => {
@@ -1010,16 +1087,17 @@ function askForget(epub) {
 
 function askRebuild(epub) {
   const gone = epub.articles.filter((id) => !articles.some((a) => a.id === id)).length;
-  const kept = epub.articles.length - gone;
+  const kept = epub.articles.length - gone, order = newOrder(epub);
   if (!kept) return say(`${epub.name} can't be rebuilt: none of its articles are in GoodLinks any more.`, true);
   const body = [make("p", "", gone
     ? `Builds ${epub.name} again from ${kept} of its ${count(epub.articles.length, "article")}, as they are in GoodLinks now. `
       + `${count(gone, "article is", "articles are")} no longer in GoodLinks and will be left out.`
     : `Builds ${epub.name} again from the same ${count(kept, "article")}, as they are in GoodLinks now.`),
+  ...(order ? [make("p", "", "The articles go in the new order you chose.")] : []),
   make("p", "", epub.mb === null ? "The file isn't in the out folder now; this brings it back."
     : "The new file replaces the old one only if it passes EPUBCheck.")];
   confirmAction(`Rebuild “${epub.title}”?`, body, "Rebuild", async () => {
-    follow(await call("/api/rebuild", { name: epub.name }));
+    follow(await call("/api/rebuild", { name: epub.name, order }));
   });
 }
 

@@ -99,7 +99,8 @@ The user can do this in the app (Articles). On the command line, help the user p
 `./export.py --tag ai_tools [--tag design] [--since 30d|YYYY-MM-DD] [--until YYYY-MM-DD]
 [--starred] [--exclude-tag TAG] [--budget 2h] --dry-run`; `--untagged` or `--all` instead of `--tag`.
 - Leaves out read and already-exported articles (`--include-read`, `--include-exported` override);
-  several `--tag`s mean any of them; newest saved first.
+  several `--tag`s mean any of them; newest saved first. (In the app: the order in which the user ticks them,
+  or moves them with the arrows.)
 - `--budget`: goes newest first, skipping articles that don't fit, so a short older one can fill the gap.
 - Names `<tags>-<date>.epub`, title e.g. "AI tools + Design · Dec 20, 2026"; `-2` if the name is taken.
   Over 180 MB: split into `-partN` files, each recorded separately.
@@ -107,7 +108,8 @@ The user can do this in the app (Articles). On the command line, help the user p
   records nothing, and renames the file `<name>.failed.epub`; look at the EPUBCheck messages, fix the
   cleanup code in `export.py`, add the case to `tests/fixtures/`, and have the user rebuild.
 - Pasted URLs (`pbpaste | ./export.py`) bypass the rules but are still recorded.
-- `--rebuild <epub>` rebuilds a recorded EPUB with exactly its articles (after a fix), replacing the file.
+- `--rebuild <epub>` rebuilds a recorded EPUB with exactly its articles (after a fix), replacing the file. The app can
+  also rebuild it in a new order (My EPUBs, Show articles), which then becomes the recorded one.
 
 ## Workflow: "I read <EPUB>" / "I didn't send it"
 The user can do all of this in the app (My EPUBs). On the command line:

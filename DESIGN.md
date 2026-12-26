@@ -190,7 +190,9 @@ Controls have 6px corners; panels, menus and dialogs 10px; only the Kindle 16px.
   which fills the screen and looks the same in both themes. Drawn after the 2026
   Kindle Colorsoft (7 inch): black, a thin metal rim, slim sides, a deeper lower edge, no logo; a near-white 3:4
   screen with a status bar, a bold serif title and a thin scroll line. Its text shows nothing on hover.
-  One line per article, so that about ten fit.
+  One line per article, so that about ten fit. Pointing at a line shows its buttons: move up, move down, remove.
+- **Moving an article:** two quiet buttons, ↑ and ↓, on its row; their tooltips say "Move up" and "Move down". The one
+  that can't go further is dimmed.
 - **Change:** says what was done to each article in words: "Added tag Ideas", "Marked read". It
   comes last, set apart from the title and details by 8px.
 - **Panel:** a hairline box for a notice or a result.

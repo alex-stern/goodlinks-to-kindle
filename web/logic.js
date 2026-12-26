@@ -48,6 +48,19 @@ function tagCounts(articles, filter) {
   return counts;
 }
 
+/* The articles with these ids, in the order of the ids; ids without an article are left out. */
+function inOrder(ids, articles) {
+  const byId = new Map(articles.map((a) => [a.id, a]));
+  return [...ids].map((id) => byId.get(id)).filter(Boolean);
+}
+
+/* The ids with one of them moved up (step -1) or down (1); at the end of the list it stays where it is. */
+function moved(ids, id, step) {
+  const order = [...ids], from = order.indexOf(id), to = from + step;
+  if (from >= 0 && to >= 0 && to < order.length) [order[from], order[to]] = [order[to], order[from]];
+  return order;
+}
+
 /* Adds articles to the ticked ones, newest first, skipping any that don't fit in `budget` minutes, so a
    shorter, older one can fill the gap. Returns the ids to add and how many were left out and why. */
 function fill(shown, tickedArticles, budget) {
@@ -86,5 +99,5 @@ function formatMinutes(minutes) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { UNTAGGED, SCOPES, matches, tagCounts, fill, localDay, formatMinutes }; // for tests/test_app.py
+  module.exports = { UNTAGGED, SCOPES, matches, tagCounts, inOrder, moved, fill, localDay, formatMinutes }; // for tests/test_app.py
 }

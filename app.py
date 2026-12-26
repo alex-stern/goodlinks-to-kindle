@@ -204,8 +204,14 @@ class App:
         return {}
 
     def start_rebuild(self, body: dict) -> dict:
+        """Build a recorded EPUB again. `order`: its article ids in a new order; without it, the recorded one."""
         name, entry = self.recorded(body)
-        return self.start_job(RebuildJob(self, entry["articles"], entry["title"], name))
+        order = entry["articles"] if body.get("order") is None else body["order"]
+        if not isinstance(order, list) or not all(isinstance(i, str) for i in order):
+            raise Refused(400, "Expected the articles in their new order.")
+        if sorted(order) != sorted(entry["articles"]):
+            raise Refused(409, "This EPUB's articles have changed since this page was loaded. Refresh and try again.")
+        return self.start_job(RebuildJob(self, order, entry["title"], name))
 
     def preview(self, body: dict) -> dict:
         """The title a build of these articles would get."""
@@ -388,7 +394,7 @@ class Job(threading.Thread):
 
 
 class RebuildJob(Job):
-    """Builds a recorded EPUB again with exactly its articles; `stem` is its file name."""
+    """Builds a recorded EPUB again with exactly its articles, in the order of `ids`; `stem` is its file name."""
 
     kind = "rebuild"
 

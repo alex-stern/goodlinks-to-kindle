@@ -1471,9 +1471,8 @@ def settle_rebuild(name: str, book: Book, ok: Optional[bool], state: State) -> N
 
 
 def load_chosen(api: GoodLinksAPI, ids: list, report: list[str], progress: Progress = no_progress) -> list[Article]:
-    """Hand-picked articles: newest saved first, the same article only once. Read/exported filters don't apply."""
+    """Hand-picked articles, in the order given, the same article only once. Read/exported filters don't apply."""
     articles = load_recorded(api, ids, report, progress)
-    articles.sort(key=lambda a: a.meta.get("addedAt") or "", reverse=True)
     unique = {link["id"] for link in skip_duplicates([a.meta for a in articles], report)}
     return [a for a in articles if a.meta["id"] in unique]
 

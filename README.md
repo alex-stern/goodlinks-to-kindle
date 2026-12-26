@@ -121,7 +121,8 @@ opens in your browser. Keep the Terminal window open while you use it.
 
 1. **Articles:** pick a tab (To read, Exported, Read, All), narrow it down by tags, saved date, star or search,
    and tick what you want. **Fill to 2 hours** (or any number) adds the newest articles that fit.
-   The Kindle on the right shows what will be in the EPUB, or its cover.
+   The Kindle on the right shows what will be in the EPUB, or its cover. Articles go into the EPUB in the order you tick
+   them; the arrows on the Kindle (point at an article) move one up or down.
 2. **Build EPUB:** the file lands in `out/`, is checked with EPUBCheck, and its articles count as exported. If the
    check fails, nothing is recorded and the file is renamed `….failed.epub`.
 3. **Send it:** "Show in Finder", then drag it onto
@@ -130,7 +131,8 @@ opens in your browser. Keep the Terminal window open while you use it.
    untick. You see the list before anything changes.
 
 Also in My EPUBs:
-- **Show articles** unfolds what is in an EPUB, or what a change did.
+- **Show articles** unfolds what is in an EPUB, or what a change did. In an EPUB, the arrows change the order of its
+  articles; "Rebuild in this order" then puts that order in the file.
 - **Rebuild** makes the file again from the same articles, for example after you deleted it. Articles you deleted from
   GoodLinks since are left out; the app tells you before it starts.
 - **Forget** lets its articles go into a new EPUB. It changes neither GoodLinks nor the file.

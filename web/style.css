@@ -92,7 +92,7 @@ button, input:not([type="checkbox"]) {
 }
 button { cursor: pointer; white-space: nowrap; }
 button:hover:not(:disabled) { background: var(--muted); }
-button:disabled { opacity: 0.5; cursor: default; }
+button:disabled, button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 button.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); font: var(--text-label); }
 button.primary:hover:not(:disabled) { background: var(--primary); opacity: 0.9; }
 button.quiet { background: none; border-color: transparent; color: var(--muted-foreground); }
@@ -162,6 +162,9 @@ button.choice:hover strong, .choice select:hover { color: var(--primary); }
 .item.tickable:hover { background: var(--muted); }
 .item.on { border-left-color: var(--primary); }
 .item > input { margin-top: 4px; }
+.item.movable { grid-template-columns: minmax(0, 1fr) auto auto; }
+.moves { display: flex; align-self: center; }
+.moves button { width: var(--control); padding: 0; }
 .item.dim h4 { color: var(--muted-foreground); }
 .row + h3 { padding-top: 8px; }
 .heading { display: flex; align-items: baseline; gap: 8px; }
@@ -195,8 +198,9 @@ aside { position: sticky; top: 49px; align-self: start; display: grid; gap: 16px
 #kindle-list li { position: relative; display: flex; align-items: baseline; gap: 12px; padding: 4px 0; border-top: 1px solid var(--screen-border); }
 #kindle-list .clamp { flex: 1; -webkit-line-clamp: 1; word-break: break-all; }
 #kindle-list .count { flex: none; color: inherit; }
-#kindle-list button { position: absolute; top: 4px; right: 0; width: 40px; height: 18px; padding: 0; background: var(--screen); border: 0; font: var(--text-label); text-align: right; opacity: 0; }
-#kindle-list li:hover button, #kindle-list button:focus-visible { opacity: 1; }
+#kindle-list .tools { position: absolute; top: 4px; right: 0; display: flex; padding-left: 8px; background: var(--screen); opacity: 0; }
+#kindle-list li:hover .tools, #kindle-list li:focus-within .tools { opacity: 1; }
+#kindle-list button { width: 24px; height: 18px; padding: 0; background: none; border: 0; color: inherit; font: var(--text-label); }
 .screen .foot { display: flex; justify-content: space-between; margin-right: 8px; padding-top: 4px; border-top: 1px solid var(--screen-foreground); font-variant-numeric: tabular-nums; }
 
 .cover { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: var(--screen); text-align: center; }

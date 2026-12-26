@@ -8,6 +8,7 @@ Usage: python3 tests/test_app.py
 from __future__ import annotations
 
 import base64
+import html
 import http.client
 import json
 import random
@@ -233,16 +234,18 @@ class BuildTests(ServerCase):
         self.app.job.join(timeout=60)
         return self.json("GET", "/api/job", key=self.app.key)[1]["job"]
 
-    def test_hand_picked_articles_newest_first_and_recorded(self):
+    def test_hand_picked_articles_keep_their_order_and_are_recorded(self):
         job = self.build(["demo12", "demo01", "demo04"], title="  My   picks ")
         self.assertEqual((job["state"], job["error"], job["title"]), ("done", "", "My picks"))
         [book] = job["books"]
         self.assertEqual((book["name"], book["articles"], book["images"], book["check"]),
-                         ("my-picks.epub", ["demo01", "demo04", "demo12"], 1, "passed"))
+                         ("my-picks.epub", ["demo12", "demo01", "demo04"], 1, "passed"))
         entry = State(self.state_file).exports["my-picks.epub"]
         self.assertEqual((entry["title"], entry["articles"], entry["marked_read"]), ("My picks", book["articles"], None))
         with zipfile.ZipFile(self.out / "my-picks.epub") as z:
-            self.assertIn(b"How small teams review", z.read("OEBPS/chapter001.xhtml"))
+            for n, link_id in enumerate(book["articles"], 1):
+                self.assertIn(html.escape(self.api.store[link_id]["title"], quote=False),
+                              z.read(f"OEBPS/chapter{n:03}.xhtml").decode())
             self.assertEqual(z.read("OEBPS/cover.jpg")[:2], b"\xff\xd8")
         self.assertEqual((book["coverError"], set(json.loads(self.app.colors_file.read_text()))), ("", {"ai_tools", "ideas", "careers"}))
         exported = {a["id"] for a in self.json("GET", "/api/library", key=self.app.key)[1]["articles"] if a["exported"]}
@@ -391,9 +394,9 @@ class EpubTests(ServerCase):
     def read(self, link_id):
         return bool(self.api.store[link_id]["readAt"])
 
-    def rebuild(self, name=EXPORT_NAME, check=(True, [])):
+    def rebuild(self, name=EXPORT_NAME, check=(True, []), **body):
         with mock.patch.object(webapp, "run_epubcheck", return_value=check):
-            status, reply = self.post("/api/rebuild", name=name)
+            status, reply = self.post("/api/rebuild", name=name, **body)
             self.assertEqual(status, 200, reply)
             self.app.job.join(60)
         return self.app.job.view()
@@ -498,6 +501,26 @@ class EpubTests(ServerCase):
         self.assertEqual(job["books"][0]["check"], "failed")
         self.assertEqual((self.out / EXPORT_NAME).read_text(), "old")
         self.assertEqual(self.state_file.read_text(), before)
+
+    def test_rebuild_in_a_new_order(self):
+        order = self.api.exported[::-1]
+        before = self.state_file.read_text()
+        self.assertEqual(self.rebuild(check=(False, ["ERROR"]), order=order)["books"][0]["check"], "failed")
+        self.assertEqual(self.state_file.read_text(), before)
+        job = self.rebuild(order=order)
+        self.assertEqual((job["state"], job["books"][0]["articles"], self.epub()["articles"]), ("done", order, order))
+        with zipfile.ZipFile(self.out / EXPORT_NAME) as z:
+            for n, link_id in enumerate(order, 1):
+                self.assertIn(html.escape(self.api.store[link_id]["title"], quote=False),
+                              z.read(f"OEBPS/chapter{n:03}.xhtml").decode())
+        self.assertEqual(self.rebuild(order=None)["books"][0]["articles"], order)  # keeps it from then on
+
+    def test_rebuild_takes_only_a_new_order_of_the_same_articles(self):
+        first, second = self.api.exported
+        for order, status in (("x", 400), ([first, 2], 400), ([], 409), ([first], 409), ([first, first], 409),
+                              ([first, second, "demo01"], 409)):
+            self.assertEqual(self.post("/api/rebuild", name=EXPORT_NAME, order=order)[0], status, order)
+        self.assertIsNone(self.app.job)
 
     def test_forgotten_during_a_rebuild(self):
         def check(path):
@@ -658,6 +681,19 @@ class LogicTests(unittest.TestCase):
         shown = [row("a", 30), row("b", 50, "p"), row("c", 40), row("d", None), row("e", 10), row("f", 10, "p")]
         got = self.node("return L.fill(D.shown, D.ticked, 60);", {"shown": shown, "ticked": [shown[0]]})
         self.assertEqual(got, {"add": ["e"], "over": 2, "unknown": 1, "duplicates": 1})
+
+    def test_the_epub_lists_articles_in_the_order_ticked(self):
+        got = self.node("""
+            const ticked = new Set(["c", "a", "gone", "b"]);
+            ticked.delete("a");
+            ticked.add("a"); // ticked again: goes to the end
+            return L.inOrder(ticked, D).map((a) => a.id);""", [{"id": "a"}, {"id": "b"}, {"id": "c"}, {"id": "d"}])
+        self.assertEqual(got, ["c", "b", "a"])
+
+    def test_moving_an_article(self):
+        got = self.node("""return [["b", -1], ["b", 1], ["a", -1], ["c", 1], ["gone", 1]]
+            .map(([id, step]) => L.moved(new Set(D), id, step).join(""));""", ["a", "b", "c"])
+        self.assertEqual(got, ["bac", "acb", "abc", "abc", "abc"])
 
     def test_search_counts_dates_and_times(self):
         rows = [{"id": "1", "title": "Big Ideas", "site": "example.com", "author": "", "tags": ["ideas"], "read": False,
