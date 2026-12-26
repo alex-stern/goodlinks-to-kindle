@@ -83,7 +83,8 @@ applied. Open Claude Code (or another assistant) in this folder and say "tidy my
 2. The assistant proposes tags for each one, and suggests stale articles to mark read. It follows your tag scheme, and
    has to read the start of an article when the title is vague, not guess.
 3. You review the proposal and ask for changes.
-4. You run `./library.py apply --dry-run` to see the exact changes, then `./library.py apply`.
+4. You run `./library.py apply`, which shows how many articles will change and asks before changing them.
+   (`./library.py apply --dry-run` lists each change without sending anything.)
 
 `./library.py undo` reverses the whole change. The full steps are in [`CLAUDE.md`](CLAUDE.md).
 

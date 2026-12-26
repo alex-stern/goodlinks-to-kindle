@@ -19,7 +19,8 @@ Usage for people: `README.md`.
   The web app (`app.py`, or its launcher) also uses the token: only the user starts it and clicks its buttons.
   The assistant may run only `./app.py --demo`, and never connects to an app the user has started.
 - **Writes to GoodLinks** go only through `library.py`'s functions, only after the user approves: on the command
-  line with `--dry-run` first, in the web app through a confirmation that lists the changes.
+  line with `--dry-run` first (except `apply` when tidying: the user approves the plan in chat instead), in the web
+  app through a confirmation that lists the changes.
   `export.py` never changes GoodLinks; it only records exports in `data/state.json`.
 - **No deletes.** Archive = mark read (reversible with `./library.py undo`).
 - **Never guess** an article's topic from a vague title or summary: have the user run
@@ -83,14 +84,15 @@ Usage for people: `README.md`.
    - More than ~50 articles: work in batches of about 50 (newest first) so each review stays readable.
      Articles left out of a plan aren't marked reviewed, so the next dump brings them back.
 5. The assistant runs `./library.py review` (checks the plan, writes `data/plan-review.md`) and summarizes in chat:
-   counts per tag, archive candidates with reasons, and the calls it was least sure about.
-6. The user reviews; the assistant revises. The user runs `./library.py apply --dry-run`; the assistant checks the
-   output against the plan. Articles whose tags changed in GoodLinks since the dump are skipped, not
-   overwritten (`apply --force` overrides that; only if the user wants the plan to win). Then the user runs
-   `./library.py apply` and confirms.
-7. To verify, the user runs `./library.py dump --include-read --include-reviewed`
-   (add `--include-exported` if the plan covered exported articles) and the assistant compares live tags
-   and read state with `data/plan.json`.
+   the proposed tags, counts per tag, archive candidates with reasons, and the calls it was least sure about.
+   `apply` shows only counts, so this summary and `data/plan-review.md` are where the user checks the changes.
+6. The user reviews; the assistant revises. Then the user applies and takes the snapshot for verifying in one line:
+   `./library.py apply && ./library.py dump --include-read --include-reviewed`
+   (add `--include-exported` if the plan covered exported articles). No separate dry run: `apply` lists
+   skipped articles, shows the counts and asks before sending; `undo` reverses it. Articles whose tags changed
+   in GoodLinks since the dump are skipped, not overwritten (`apply --force` overrides that; only if the user
+   wants the plan to win).
+7. The assistant compares live tags and read state in `data/library.json` with `data/plan.json`.
 
 ## Workflow: bundles
 The user can do this in the app (Articles). On the command line, help the user pick options; the user dry-runs first:
